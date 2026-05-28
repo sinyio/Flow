@@ -1,0 +1,29 @@
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 180px 16px 80px;
+  box-sizing: border-box;
+  color: var(--g-color-text-primary);
+}
+
+.title {
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  margin-bottom: 32px;
+  color: var(--g-color-text-secondary);
+}
+
+.section {
+  margin-bottom: 28px;
+}
+
+.sectionTitle {
+  margin-bottom: 12px;
+}
+
+.paragraph {
+  margin-bottom: 10px;
+  line-height: 1.6;
+}

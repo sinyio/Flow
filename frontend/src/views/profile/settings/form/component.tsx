@@ -49,12 +49,12 @@ const emptyToUndefined = (value: string | undefined): string | undefined =>
   value && value.length > 0 ? value : undefined
 
 export const SettingsForm = ({ user, photo, onPhotoSubmitted }: ISettingsFormProps) => {
-  const { control, handleSubmit, formState } = useForm<TSettingsFormValues>({
+  const { control, handleSubmit, formState, watch, setValue, clearErrors } = useForm<TSettingsFormValues>({
     defaultValues: {
-      firstName: user.firstName || '',
-      lastName: user.lastName || '',
-      sex: user.gender,
-      dateOfBirth: user.dateOfBirth,
+      firstName: user.firstName ?? '',
+      lastName: user.lastName ?? '',
+      sex: user.gender ?? '',
+      dateOfBirth: user.dateOfBirth ?? '',
       contacts: '',
       currentPassword: '',
       password: '',
@@ -67,6 +67,7 @@ export const SettingsForm = ({ user, photo, onPhotoSubmitted }: ISettingsFormPro
   const { add } = useToaster()
   const router = useRouter()
   const [logoutModalOpen, setLogoutModalOpen] = useState(false)
+  const [currentPassword, password] = watch(['currentPassword', 'password'])
 
   const onSubmit: SubmitHandler<TSettingsFormValues> = async data => {
     try {
@@ -189,7 +190,17 @@ export const SettingsForm = ({ user, photo, onPhotoSubmitted }: ISettingsFormPro
         <EmailField size="xl" controllerProps={{ control, name: 'contacts' }} />
       </div>
 
-      <Button type="submit" size="xl" className={styles.saveButton} disabled={!formState.isValid}>
+      <Button
+        type="submit"
+        size="xl"
+        className={styles.saveButton}
+        disabled={formState.isSubmitting}
+        onClick={() => {
+          setValue('currentPassword', '')
+          setValue('password', '')
+          clearErrors(['currentPassword', 'password'])
+        }}
+      >
         Сохранить
       </Button>
 
@@ -220,7 +231,12 @@ export const SettingsForm = ({ user, photo, onPhotoSubmitted }: ISettingsFormPro
           </div>
         </div>
 
-        <Button type="submit" size="xl" className={styles.saveButton} disabled={!formState.isValid}>
+        <Button
+          type="submit"
+          size="xl"
+          className={styles.saveButton}
+          disabled={formState.isSubmitting || !currentPassword || !password}
+        >
           Сменить пароль
         </Button>
       </div>

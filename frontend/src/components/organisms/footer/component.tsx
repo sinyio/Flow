@@ -17,7 +17,7 @@ export const Footer = () => (
       <Link href="/" view="secondary">
         <Text>Контакты</Text>
       </Link>
-      <Link href="/" view="secondary">
+      <Link href="/privacy-policy" view="secondary">
         <Text>Политика конфиденциальности</Text>
       </Link>
     </nav>

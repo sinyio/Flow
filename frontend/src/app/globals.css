@@ -2,7 +2,7 @@
 @import "../theme.css";
 
 html {
-  overflow-y: scroll;
+  min-height: 101vh;
 }
 
 html,

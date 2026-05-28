@@ -53,12 +53,13 @@ const optionalEmail = z
   .pipe(z.union([z.literal(''), z.email('Некорректный email')]))
 
 const optionalPassword = z.union([z.literal(''), signUpPasswordFieldSchema])
+const optionalSex = z.union([z.literal(''), z.enum(['MALE', 'FEMALE'])])
 
 export const settingsSchema = z
   .object({
     firstName: optionalProfileText('Укажите имя'),
     lastName: optionalProfileText('Укажите фамилию'),
-    sex: z.union([z.literal(''), z.enum(['MALE', 'FEMALE'])]),
+    sex: optionalSex,
     dateOfBirth: dateOfBirthOrEmpty,
     contacts: optionalEmail,
     currentPassword: z.string(),
