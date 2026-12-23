@@ -16,7 +16,7 @@ import { CheckboxField, EmailField, PasswordField } from '@components/form'
 import styles from './step.module.css'
 import { signInSchema } from './validation-schema'
 
-export const SignInStep = () => {
+export const SignInStep = ({ returnTo }: { returnTo: string }) => {
   const { control, formState, handleSubmit } = useForm<SignInFormValues>({
     defaultValues: {
       email: '',
@@ -38,7 +38,7 @@ export const SignInStep = () => {
     await login({ email: data.email, password: data.password }, axiosInstance)
       .then(response => {
         if ('userId' in response) {
-          router.push('/feed')
+          router.replace(returnTo)
         }
       })
       .catch((e: unknown) =>

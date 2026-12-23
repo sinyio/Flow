@@ -1,0 +1,102 @@
+name: flowcarry
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DATABASE}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    command: ['sh', '-c', 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - redis_data:/data
+    logging: *logging
+
+  minio:
+    build: ./minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_LOGIN}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+    command: server /data --console-address ':9001'
+    volumes:
+      - minio_data:/data
+    logging: *logging
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    networks:
+      - default
+      - smtp
+    command: sh -c 'npx prisma db push && node dist/src/main.js'
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    logging: *logging
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_HOST: https://flowcarry.ru/api
+    restart: unless-stopped
+    env_file: ./frontend/.env
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      INTERNAL_API_HOST: http://backend:4000
+    depends_on:
+      - backend
+    logging: *logging
+
+  nginx:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on:
+      - backend
+      - frontend
+      - minio
+    logging: *logging
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+
+networks:
+  smtp:
+    enable_ipv6: true

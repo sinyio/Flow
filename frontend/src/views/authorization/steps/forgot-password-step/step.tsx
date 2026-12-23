@@ -2,7 +2,7 @@
 
 import { Button, Link, Text } from '@gravity-ui/uikit'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import type { ForgotPasswordFormValues } from 'src/types/authorization'
 
@@ -18,7 +18,9 @@ import { forgotPasswordSchema } from './validation-schema'
 
 export const ForgotPasswordStep = () => {
   const axiosInstance = useAxiosInstance()
-  const { setAuthorizationStep, isLoading, checkIsAuth } = useAuthorizationStore(store => store)
+  const setAuthorizationStep = useAuthorizationStore(store => store.setAuthorizationStep)
+  const [delivery, setDelivery] = useState<'idle' | 'sent' | 'error'>('idle')
+  const [sentEmail, setSentEmail] = useState('')
 
   const { control, formState, handleSubmit } = useForm<ForgotPasswordFormValues>({
     defaultValues: { email: '' },
@@ -26,13 +28,16 @@ export const ForgotPasswordStep = () => {
     resolver: zodResolver(forgotPasswordSchema),
   })
 
-  const onSubmit = useCallback(
-    (data: ForgotPasswordFormValues) => {
-      void checkIsAuth(axiosInstance)
-      void sendPasswordResetToken({ email: data.email }, axiosInstance)
-    },
-    [axiosInstance, checkIsAuth]
-  )
+  const onSubmit = async ({ email }: ForgotPasswordFormValues) => {
+    setDelivery('idle')
+    try {
+      await sendPasswordResetToken({ email }, axiosInstance)
+      setSentEmail(email)
+      setDelivery('sent')
+    } catch {
+      setDelivery('error')
+    }
+  }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className={styles.container}>
@@ -48,10 +53,22 @@ export const ForgotPasswordStep = () => {
           size="xl"
           view="action"
           style={{ width: '100%' }}
-          disabled={!formState.isValid || isLoading.checkIsAuth}
+          disabled={!formState.isValid || formState.isSubmitting}
+          loading={formState.isSubmitting}
         >
           <Text variant="header-1">Отправить</Text>
         </Button>
+
+        {delivery === 'sent' && (
+          <div role="status">
+            <Text>Письмо со ссылкой отправлено на {sentEmail}. Проверьте входящие и папку «Спам».</Text>
+          </div>
+        )}
+        {delivery === 'error' && (
+          <div role="alert">
+            <Text color="danger">Не удалось отправить письмо. Проверьте адрес и попробуйте ещё раз.</Text>
+          </div>
+        )}
 
         <div className={styles.links}>
           <Link

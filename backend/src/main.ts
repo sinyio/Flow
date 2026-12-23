@@ -21,6 +21,7 @@ import { AdminModule } from './admin/admin.module'
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule)
+  app.getHttpAdapter().getInstance().set('trust proxy', 1)
 
   const config = app.get(ConfigService)
   const logger = new Logger()

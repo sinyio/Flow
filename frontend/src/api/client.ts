@@ -29,18 +29,14 @@ export function createApiClient(baseURL: string) {
       const status = error.response?.status
       const data = error.response?.data as { message?: unknown } | undefined
 
-      // Проверяем: статус 401/403 ИЛИ текст сообщения о потере сессии
-      const isUnauthorized =
-        status === 401 || status === 403 || isSessionNotFoundInApiMessage(data?.message)
+      const isUnauthorized = status === 401 || isSessionNotFoundInApiMessage(data?.message)
 
       if (isUnauthorized && typeof window !== 'undefined') {
         const path = window.location.pathname
 
-        // Редиректим только если:
-        // 1. Не на странице авторизации
-        // 2. И находимся на защищенном роуте
-        if (!path.startsWith('/auth') && isProtectedPath(path)) {
-          window.location.replace('/auth')
+        if (isProtectedPath(path)) {
+          const next = new URLSearchParams({ next: path + window.location.search })
+          window.location.replace(`/auth?${next}`)
 
           return new Promise(() => {
             /* редирект в процессе; не пробрасываем в UI */

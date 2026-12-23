@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'xn--k1agpb.com',
+        hostname: 'flowcarry.ru',
         port: '',
         pathname: '/storage/**',
       },

@@ -2,9 +2,11 @@
 
 import { Text } from '@gravity-ui/uikit'
 import Image from 'next/image'
-import { ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, type ReactNode } from 'react'
 
 import { TAuthorizationStep, useAuthorizationStore } from '@utils/stores/authorization'
+import { useCurrentUserStore } from '@utils/stores/current-user'
 
 import { LiquidGlassBlock } from '@components/global/liquid-glass-block'
 
@@ -20,15 +22,22 @@ const headerMap: Record<TAuthorizationStep, string> = {
   'check-email': 'Проверьте почту',
 }
 
-const stepsMap: Record<TAuthorizationStep, ReactNode> = {
+const stepsMap: Record<Exclude<TAuthorizationStep, 'sign-in'>, ReactNode> = {
   'sign-up': <SignUpStep />,
-  'sign-in': <SignInStep />,
   'forgot-password': <ForgotPasswordStep />,
   'check-email': <div>Вы успешно зарегистрировались</div>,
 }
 
-const AuthorizationView = () => {
+const AuthorizationView = ({ returnTo }: { returnTo: string }) => {
   const { authorizationStep } = useAuthorizationStore(store => store)
+  const userId = useCurrentUserStore(store => store.userId)
+  const router = useRouter()
+
+  useEffect(() => {
+    if (userId) router.replace(returnTo)
+  }, [returnTo, router, userId])
+
+  if (userId) return null
 
   return (
     <div className={styles.authRoot}>
@@ -50,7 +59,7 @@ const AuthorizationView = () => {
 
             <div className={styles.divider} />
 
-            {stepsMap[authorizationStep]}
+            {authorizationStep === 'sign-in' ? <SignInStep returnTo={returnTo} /> : stepsMap[authorizationStep]}
           </LiquidGlassBlock>
         </div>
       </div>
